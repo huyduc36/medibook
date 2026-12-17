@@ -30,6 +30,8 @@ let tab='book',f={khoa:KHOA[0],ngay:today,gio:'',ten:'',sdt:'',bs:BS[KHOA[0]][0]
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}};
 const same=a=>x=>x.bs===a.bs&&x.ngay===a.ngay&&x.tt!=='Đã hủy';
+const stt=a=>{const i=GIO.indexOf(a.gio)*MAX+1;return data.some(x=>x!==a&&same(a)(x)&&x.so===i)?i+1:i};
+data.forEach(a=>a.so=0);data.forEach(a=>a.so=stt(a));save();
 const item=(a,btns)=>{const ahead=data.filter(same(a)).filter(x=>x.so<a.so&&x.tt!=='Đã khám').length;
 return `<div class="card"><div class="num">${String(a.so).padStart(2,'0')}</div><b>${esc(a.ten)}</b><br>${a.khoa} · ${a.bs} · ${tien(a.phi)}<br>${a.lydo?'Lý do: '+esc(a.lydo)+'<br>':''}${a.ngay.split('-').reverse().join('/')} · ${a.gio}<br>${a.tt}${a.tt==='Chờ khám'?` · ${ahead} người phía trước, chờ khoảng ${ahead*10} phút`:''}<div class="slots">${btns}</div></div>`};
 function draw(){
@@ -55,7 +57,7 @@ if(s.v){tab=s.v;q=''}else if(s.bs){f.bs=s.bs;f.gio=''}else if(s.g)f.gio=s.g;else
 else if(b.id==='go'){
 if(!f.ngay||f.ngay<today||!f.gio||!f.ten.trim()||!/^0\d{9}$/.test(f.sdt)){$('#msg').textContent='Hãy chọn ngày, giờ, nhập họ tên và số điện thoại 10 số.';return}
 if(data.some(x=>x.sdt===f.sdt&&x.ngay===f.ngay&&x.gio===f.gio&&x.tt!=='Đã hủy')){$('#msg').textContent='Số này đã có lịch vào giờ đó.';return}
-const so=data.filter(x=>x.bs===f.bs&&x.ngay===f.ngay).length+1;
+const so=stt(f);
 data.push({...f,phi:BS[f.khoa].find(b=>b[0]===f.bs)[2],so,tt:'Chờ khám'});save();f.gio='';tab='mine';$('#msg').textContent='Đặt lịch thành công, số của bạn là '+so+'.'}
 draw()});
 draw();
