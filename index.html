@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MediBook – Đặt lịch khám</title>
+<meta name="claude:search" content="Bản demo đặt lịch khám bệnh: chọn khoa, ngày, giờ, nhận số thứ tự, xem lượt chờ và màn hình lễ tân gọi số.">
+<style>
+:root{--bg:#f4f7fb;--card:#fff;--ink:#14233b;--mute:#5d6b82;--line:#d8e0ec;--main:#1463d8;--on:#fff;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1726;--card:#19233a;--ink:#e8eefb;--mute:#9fadc6;--line:#2c3a57;--main:#5b9cff;--on:#08142b;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1726;--card:#19233a;--ink:#e8eefb;--mute:#9fadc6;--line:#2c3a57;--main:#5b9cff;--on:#08142b;color-scheme:dark}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:inherit}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding:16px}h1{color:var(--main);margin:8px 0}
+nav,.slots{display:flex;gap:8px;flex-wrap:wrap}
+button,input,select{font:inherit;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+button{cursor:pointer}button.on,.go{background:var(--main);color:var(--on);border-color:var(--main)}button:disabled{opacity:.4;text-decoration:line-through}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:12px 0}
+label{display:block;margin:10px 0 4px;color:var(--mute)}input,select{width:100%}.go{width:100%;margin-top:14px}
+.num{font-size:42px;font-weight:700;color:var(--main)}#msg{color:var(--main);font-weight:600}
+</style></head><body><main>
+<h1>✚ MediBook</h1>
+<nav><button data-v="book">Đặt lịch</button><button data-v="mine">Lịch của tôi</button><button data-v="desk">Lễ tân</button><button data-v="stat">Thống kê</button></nav>
+<p id="msg" role="status"></p><div id="view"></div>
+<small>Bản demo: dữ liệu chỉ lưu trên trình duyệt này.</small>
+</main><script>
+const BS={'Nội tổng quát':[['BS. Nguyễn An','12 năm kinh nghiệm',150000],['BS. Trần Bình','8 năm kinh nghiệm',120000]],'Nhi':[['BS. Lê Chi','10 năm kinh nghiệm',150000],['BS. Phạm Dũng','6 năm kinh nghiệm',120000]],'Tai Mũi Họng':[['BS. Hoàng Giang','9 năm kinh nghiệm',130000]],'Da liễu':[['BS. Vũ Hà','7 năm kinh nghiệm',140000]]},TC={'Sốt, mệt, đau bụng':'Nội tổng quát','Trẻ em bị ốm':'Nhi','Đau họng, ù tai, nghẹt mũi':'Tai Mũi Họng','Ngứa, nổi mẩn, mụn':'Da liễu'},tien=n=>n.toLocaleString('vi-VN')+'đ';
+const KEY='medibook2',KHOA=['Nội tổng quát','Nhi','Tai Mũi Họng','Da liễu'],GIO=['07:30','08:00','08:30','09:00','13:30','14:00','14:30','15:00'],MAX=2;
+let data=[];try{data=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
+const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());const today=d.toISOString().slice(0,10);
+let tab='book',f={khoa:KHOA[0],ngay:today,gio:'',ten:'',sdt:'',bs:BS[KHOA[0]][0][0],lydo:'',tc:''},q='';
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}};
+const same=a=>x=>x.bs===a.bs&&x.ngay===a.ngay&&x.tt!=='Đã hủy';
+const item=(a,btns)=>{const ahead=data.filter(same(a)).filter(x=>x.so<a.so&&x.tt!=='Đã khám').length;
+return `<div class="card"><div class="num">${String(a.so).padStart(2,'0')}</div><b>${esc(a.ten)}</b><br>${a.khoa} · ${a.bs} · ${tien(a.phi)}<br>${a.lydo?'Lý do: '+esc(a.lydo)+'<br>':''}${a.ngay.split('-').reverse().join('/')} · ${a.gio}<br>${a.tt}${a.tt==='Chờ khám'?` · ${ahead} người phía trước, chờ khoảng ${ahead*10} phút`:''}<div class="slots">${btns}</div></div>`};
+function draw(){
+document.querySelectorAll('nav button').forEach(b=>b.className=b.dataset.v===tab?'on':'');
+let h='';
+if(tab==='book'){h=`<div class="card"><label for="tc">Triệu chứng (gợi ý chuyên khoa, không phải chẩn đoán)</label><select id="tc"><option value="">Chọn nếu chưa biết khám khoa nào</option>${Object.keys(TC).map(k=>`<option ${k===f.tc?'selected':''}>${k}</option>`).join('')}</select><label for="khoa">Chuyên khoa</label><select id="khoa">${KHOA.map(k=>`<option ${k===f.khoa?'selected':''}>${k}</option>`).join('')}</select>
+<label>Bác sĩ</label><div class="slots">${BS[f.khoa].map(b=>`<button data-bs="${b[0]}" class="${b[0]===f.bs?'on':''}"><b>${b[0]}</b><br>${b[1]} · ${tien(b[2])}</button>`).join('')}</div>
+<label for="ngay">Ngày khám</label><input type="date" id="ngay" min="${today}" value="${f.ngay}">
+<label>Khung giờ</label><div class="slots">${GIO.map(g=>`<button data-g="${g}" class="${g===f.gio?'on':''}" ${data.filter(same(f)).filter(x=>x.gio===g).length>=MAX?'disabled':''}>${g}</button>`).join('')}</div>
+<label for="ten">Họ và tên</label><input id="ten" value="${esc(f.ten)}"><label for="sdt">Số điện thoại</label><input id="sdt" inputmode="tel" value="${esc(f.sdt)}">
+<label for="lydo">Lý do khám</label><input id="lydo" value="${esc(f.lydo)}"><button class="go" id="go">Xác nhận đặt lịch</button></div>`}
+else if(tab==='stat'){const live=data.filter(a=>a.tt!=='Đã hủy'),n=t=>data.filter(a=>a.tt===t).length;
+h=`<div class="card"><div class="num">${live.length}</div>lượt đặt còn hiệu lực<br>Chờ khám: ${n('Chờ khám')} · Đang khám: ${n('Đang khám')} · Đã khám: ${n('Đã khám')} · Đã hủy: ${n('Đã hủy')}<br>Phí khám đã hoàn tất: <b>${tien(data.filter(a=>a.tt==='Đã khám').reduce((s,a)=>s+a.phi,0))}</b></div><div class="card">${KHOA.map(k=>{const c=live.filter(a=>a.khoa===k).length;return `<label>${k}: ${c}</label><progress style="width:100%" max="${live.length||1}" value="${c}"></progress>`}).join('')}</div>`}
+else{const list=data.filter(a=>(tab==='mine'||a.ngay===today)&&(a.sdt+' '+a.ten.toLowerCase()).includes(q.toLowerCase())).sort((a,b)=>(a.ngay+a.khoa).localeCompare(b.ngay+b.khoa)||a.so-b.so);
+h=list.map(a=>{const i=data.indexOf(a),B=(t,l)=>`<button data-i="${i}" data-t="${t}">${l}</button>`;
+return item(a,tab==='mine'?(a.tt==='Chờ khám'?B('Đã hủy','Hủy lịch'):''):a.tt==='Chờ khám'?B('Đang khám','Gọi vào khám'):a.tt==='Đang khám'?B('Đã khám','Hoàn tất'):'')}).join('')||'<div class="card">Chưa có lịch nào.</div>';
+h=`<input id="q" aria-label="Tìm lịch" placeholder="Tìm theo tên hoặc số điện thoại" value="${esc(q)}">`+h}
+$('#view').innerHTML=h}
+document.addEventListener('input',e=>{const id=e.target.id,v=e.target.value;if(id==='q'){q=v;draw();const i=$('#q');i.focus();i.setSelectionRange(v.length,v.length);return}
+if(!(id in f))return;f[id]=v;if(id==='tc'&&TC[v])f.khoa=TC[v];if(id==='khoa'||(id==='tc'&&v))f.bs=BS[f.khoa][0][0];if(['tc','khoa','ngay'].includes(id)){f.gio='';draw()}});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const s=b.dataset;$('#msg').textContent='';
+if(s.v){tab=s.v;q=''}else if(s.bs){f.bs=s.bs;f.gio=''}else if(s.g)f.gio=s.g;else if(s.t){data[s.i].tt=s.t;save()}
+else if(b.id==='go'){
+if(!f.ngay||f.ngay<today||!f.gio||!f.ten.trim()||!/^0\d{9}$/.test(f.sdt)){$('#msg').textContent='Hãy chọn ngày, giờ, nhập họ tên và số điện thoại 10 số.';return}
+if(data.some(x=>x.sdt===f.sdt&&x.ngay===f.ngay&&x.gio===f.gio&&x.tt!=='Đã hủy')){$('#msg').textContent='Số này đã có lịch vào giờ đó.';return}
+const so=data.filter(x=>x.bs===f.bs&&x.ngay===f.ngay).length+1;
+data.push({...f,phi:BS[f.khoa].find(b=>b[0]===f.bs)[2],so,tt:'Chờ khám'});save();f.gio='';tab='mine';$('#msg').textContent='Đặt lịch thành công, số của bạn là '+so+'.'}
+draw()});
+draw();
+</script></body></html>
